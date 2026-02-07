@@ -2,7 +2,7 @@ library(shiny)
 library(caret)
 library(data.table)
 
-# Make sure pipeline.R is in the same folder
+
 source("pipeline.R")
 
 ui <- fluidPage(
@@ -34,7 +34,7 @@ server <- function(input, output, session) {
   observeEvent(input$run_pipeline, {
     output$status <- renderText("Running R pipeline...")
     
-    # Call the R pipeline
+  
     result <- run_pipeline(sample_size = input$sample_size,
                            n_features = input$n_features)
     
@@ -49,7 +49,6 @@ server <- function(input, output, session) {
       data.frame(Feature = result$features)
     })
     
-    # Show quantum results if CSV exists
     quantum_file <- "quantum_results.csv"
     if (file.exists(quantum_file)) {
       output$results_preview <- renderTable({
@@ -69,11 +68,10 @@ server <- function(input, output, session) {
       output$status <- renderText("Please run the pipeline first!")
       return()
     }
-    
-    # Read uploaded data
+   
     user_data <- read.csv(input$user_csv$datapath)
     
-    # Get top features
+   
     top_features <- pipeline_result()$features
     missing_feats <- setdiff(top_features, colnames(user_data))
     if (length(missing_feats) > 0) {
@@ -85,25 +83,24 @@ server <- function(input, output, session) {
     
     user_subset <- user_data[, top_features, drop=FALSE]
     
-    # Scale using same preProcess object (from R pipeline)
-    # Load training data scaled
+    
     X_train_scaled_file <- sprintf("X_train_quantum_%dfeatures.csv", length(top_features))
     X_train_scaled <- read.csv(X_train_scaled_file)
     
     scaler <- preProcess(X_train_scaled, method = c("center", "scale"))
     user_scaled <- predict(scaler, user_subset)
     
-    # Placeholder: Logistic Regression on training data (can replace with quantum later)
+    
     y_train_file <- sprintf("y_train_quantum_%dfeatures.csv", length(top_features))
     y_train <- read.csv(y_train_file)$label
     
     model_lr <- glm(y_train ~ ., data = X_train_scaled, family = binomial)
     probs <- predict(model_lr, newdata = user_scaled, type = "response")
     
-    # Threshold to classify
+
     labels <- ifelse(probs > 0.5, "Toxic", "Non-toxic")
     
-    # Risk factor
+
     risk_factor <- mean(labels == "Toxic")
     
     output$results_preview <- renderTable({
